@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LotoSênior v7 | Deep Ocean Pro</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #05070a;
+            --surface: #0f141f;
+            --surface-light: #1a212e;
+            --primary: #0ea5e9;
+            --accent: #6366f1;
+            --text-main: #f8fafc;
+            --text-dim: #64748b;
+            --border: rgba(255, 255, 255, 0.08);
+            --danger: #ef4444;
+            --success: #10b981;
+            --warning: #f59e0b;
+        }
+
+        * { box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; transition: all 0.2s ease; }
+        body { background: var(--bg); color: var(--text-main); margin: 0; min-height: 100vh; background-image: radial-gradient(circle at 50% -20%, #1e293b 0%, var(--bg) 80%); }
+
+        #loading-bar { position: fixed; top: 0; left: 0; height: 3px; background: linear-gradient(90deg, var(--primary), var(--accent)); width: 0%; z-index: 10000; box-shadow: 0 0 10px var(--primary); }
+
+        .container { max-width: 1300px; margin: 0 auto; padding: 20px; }
+
+        header { 
+            display: flex; justify-content: space-between; align-items: center; 
+            margin-bottom: 25px; padding: 15px 25px;
+            background: rgba(15, 20, 31, 0.8); backdrop-filter: blur(20px);
+            border-radius: 20px; border: 1px solid var(--border);
+        }
+        
+        .logo h1 { margin: 0; font-size: 1.3rem; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; }
+        .logo span { color: var(--primary); font-weight: 300; }
+
+        .controls { display: flex; gap: 10px; }
+        select, .btn-sync { background: var(--surface-light); border: 1px solid var(--border); color: white; padding: 10px 15px; border-radius: 12px; cursor: pointer; font-size: 0.8rem; font-weight: 600; }
+        .btn-sync { background: var(--primary); color: #000; border: none; }
+
+        .main-grid { display: grid; grid-template-columns: 360px 1fr; gap: 25px; }
+        @media (max-width: 1000px) { .main-grid { grid-template-columns: 1fr; } }
+
+        .sidebar { background: var(--surface); border-radius: 28px; padding: 25px; border: 1px solid var(--border); position: sticky; top: 20px; box-shadow: 0 20px 50px rgba(0,0,0,0.4); }
+
+        .section-label { font-size: 0.65rem; text-transform: uppercase; color: var(--primary); font-weight: 800; margin-bottom: 15px; letter-spacing: 2px; display: flex; align-items: center; gap: 10px; }
+        .section-label::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+
+        .balls-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 25px; }
+        .ball { aspect-ratio: 1; border-radius: 12px; background: var(--surface-light); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; font-weight: 700; cursor: pointer; color: var(--text-dim); }
+        .ball.active { background: var(--primary); color: #000; border-color: var(--primary); box-shadow: 0 0 20px rgba(14, 165, 233, 0.4); transform: scale(1.05); }
+
+        .stat-card-main { background: rgba(0,0,0,0.3); padding: 20px; border-radius: 20px; border: 1px solid var(--border); margin-bottom: 15px; text-align: center; }
+        .stat-big-val { font-size: 2rem; font-weight: 800; color: #fff; display: block; }
+        .stat-label { font-size: 0.7rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; }
+
+        .mini-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+        .mini-box { background: rgba(255,255,255,0.03); padding: 12px; border-radius: 15px; border: 1px solid var(--border); text-align: center; }
+
+        .results-list { display: flex; flex-direction: column; gap: 12px; }
+        .game-card { background: var(--surface); border-radius: 20px; padding: 18px; display: flex; align-items: center; gap: 20px; border: 1px solid var(--border); position: relative; overflow: hidden; }
+        .game-card.perfect { border-color: var(--warning); background: linear-gradient(90deg, var(--surface), #261c02); }
+        
+        .game-info { min-width: 90px; }
+        .game-num { font-size: 1.1rem; font-weight: 800; color: var(--primary); }
+        .game-date { font-size: 0.7rem; color: var(--text-dim); }
+
+        .game-balls { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; }
+        .mini-ball { width: 30px; height: 30px; background: var(--surface-light); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700; color: #4b5563; }
+        .mini-ball.hit { background: var(--accent); color: #fff; box-shadow: 0 0 10px rgba(99, 102, 241, 0.4); }
+
+        .hit-count { background: var(--surface-light); padding: 8px 15px; border-radius: 12px; font-weight: 800; font-size: 0.9rem; min-width: 70px; text-align: center; }
+        .hit-count.all-in { background: var(--warning); color: #000; }
+
+        .btn-clear { width: 100%; padding: 12px; background: none; border: 1px solid var(--border); color: var(--text-dim); border-radius: 15px; cursor: pointer; font-weight: 700; font-size: 0.75rem; }
+        .btn-clear:hover { border-color: var(--danger); color: var(--danger); }
+    </style>
+</head>
+<body>
+
+<div id="loading-bar"></div>
+
+<div class="container">
+    <header>
+        <div class="logo"><h1>Loto<span>Sênior</span> v7</h1></div>
+        <div class="controls">
+            <select id="dataLimit">
+                <option value="20">Analisar 20 Jogos</option>
+                <option value="50" selected>Analisar 50 Jogos</option>
+                <option value="100">Analisar 100 Jogos</option>
+            </select>
+            <button class="btn-sync" id="btnSync">Sincronizar Caixa</button>
+        </div>
+    </header>
+
+    <div class="main-grid">
+        <aside>
+            <div class="sidebar">
+                <div class="section-label">Selecione o Grupo</div>
+                <div class="balls-grid" id="ballsGrid"></div>
+                
+                <div class="section-label">Resultado da Análise</div>
+                <div class="stat-card-main">
+                    <span class="stat-label">Frequência (Grupo Junto)</span>
+                    <span class="stat-big-val" id="freqVal">0%</span>
+                </div>
+
+                <div class="mini-stats">
+                    <div class="mini-box">
+                        <span class="stat-label">Atraso</span>
+                        <span class="stat-big-val" id="atrasoVal" style="font-size: 1.2rem;">0</span>
+                    </div>
+                    <div class="mini-box">
+                        <span class="stat-label">Maior Atraso</span>
+                        <span class="stat-big-val" id="maxAtrasoVal" style="font-size: 1.2rem; color: var(--danger);">0</span>
+                    </div>
+                </div>
+
+                <div class="mini-box" style="width: 100%; margin-bottom: 20px;">
+                    <span class="stat-label">Última vez que saíram juntas</span>
+                    <span id="lastHitStr" style="display:block; font-size: 0.85rem; font-weight: 700; margin-top: 5px; color: var(--success);">---</span>
+                </div>
+
+                <button class="btn-clear" id="btnClear">LIMPAR SELEÇÃO</button>
+            </div>
+        </aside>
+
+        <main>
+            <div class="section-label" id="analysisTitle">Painel de Resultados</div>
+            <div class="results-list" id="resultsList"></div>
+        </main>
+    </div>
+</div>
+
+<script>
+/**
+ * LOTO SÊNIOR V7 - CORE ENGINE (FIXED)
+ */
+const API_URL = "https://servicebus2.caixa.gov.br/portaldeloterias/api/lotofacil/";
+const PROXY = "https://api.allorigins.win/get?url=";
+
+const State = {
+    db: JSON.parse(localStorage.getItem('loto_v7_db') || '{}'),
+    history: [],
+    selectedNumbers: new Set(),
+    isSyncing: false
+};
+
+// --- BUSCA DE DADOS ---
+async function fetchLotofacil(num = "") {
+    try {
+        const response = await fetch(`${PROXY}${encodeURIComponent(API_URL + num)}`);
+        const data = await response.json();
+        const content = JSON.parse(data.contents);
+        if (content && content.listaDezenas) {
+            // Normaliza as dezenas para números inteiros imediatamente
+            content.dezenasInt = content.listaDezenas.map(d => parseInt(d, 10));
+            return content;
+        }
+        return null;
+    } catch (e) { return null; }
+}
+
+async function sync() {
+    if (State.isSyncing) return;
+    State.isSyncing = true;
+    const bar = document.getElementById('loading-bar');
+    const limit = parseInt(document.getElementById('dataLimit').value);
+    
+    bar.style.width = "10%";
+    const lastGame = await fetchLotofacil("");
+    if (!lastGame) { State.isSyncing = false; bar.style.width = "0%"; return; }
+
+    State.db[lastGame.numero] = lastGame;
+    
+    let missing = [];
+    for (let i = 1; i < limit; i++) {
+        let n = lastGame.numero - i;
+        if (!State.db[n]) missing.push(n);
+    }
+
+    // Busca em paralelo para velocidade
+    const batchSize = 10;
+    for (let i = 0; i < missing.length; i += batchSize) {
+        bar.style.width = `${10 + ((i / missing.length) * 90)}%`;
+        const batch = missing.slice(i, i + batchSize);
+        const results = await Promise.all(batch.map(n => fetchLotofacil(n)));
+        results.forEach(r => { if (r) State.db[r.numero] = r; });
+    }
+
+    localStorage.setItem('loto_v7_db', JSON.stringify(State.db));
+    update();
+    bar.style.width = "100%";
+    setTimeout(() => { bar.style.width = "0%"; State.isSyncing = false; }, 400);
+}
+
+// --- LÓGICA DE ANÁLISE ---
+function update() {
+    const limit = parseInt(document.getElementById('dataLimit').value);
+    State.history = Object.values(State.db)
+        .sort((a, b) => b.numero - a.numero)
+        .slice(0, limit);
+
+    document.getElementById('analysisTitle').textContent = `Análise dos últimos ${State.history.length} concursos`;
+    
+    calculate();
+    render();
+}
+
+function calculate() {
+    const selected = Array.from(State.selectedNumbers); // Já são números inteiros
+    const totalSelected = selected.length;
+
+    if (totalSelected === 0) {
+        document.getElementById('freqVal').textContent = "0%";
+        document.getElementById('atrasoVal').textContent = "0";
+        document.getElementById('maxAtrasoVal').textContent = "0";
+        document.getElementById('lastHitStr').textContent = "---";
+        return;
+    }
+
+    let togetherCount = 0;
+    let currentAtraso = -1;
+    let maxAtraso = 0;
+    let gap = 0;
+    let lastHitInfo = "Nunca juntas neste período";
+
+    State.history.forEach((game, idx) => {
+        // A mágica acontece aqui: comparando números inteiros com números inteiros
+        const hits = selected.filter(n => game.dezenasInt.includes(n)).length;
+        const matchedAll = (hits === totalSelected);
+
+        if (matchedAll) {
+            togetherCount++;
+            if (currentAtraso === -1) {
+                currentAtraso = idx;
+                lastHitInfo = `Concurso ${game.numero} (${game.dataApuracao})`;
+            }
+            if (gap > maxAtraso) maxAtraso = gap;
+            gap = 0;
+        } else {
+            gap++;
+        }
+    });
+
+    if (gap > maxAtraso) maxAtraso = gap;
+
+    const freq = ((togetherCount / State.history.length) * 100).toFixed(1);
+    document.getElementById('freqVal').textContent = freq + "%";
+    document.getElementById('atrasoVal').textContent = currentAtraso === -1 ? State.history.length : currentAtraso;
+    document.getElementById('maxAtrasoVal').textContent = maxAtraso;
+    document.getElementById('lastHitStr').textContent = lastHitInfo;
+}
+
+function render() {
+    const list = document.getElementById('resultsList');
+    const selected = Array.from(State.selectedNumbers);
+    
+    list.innerHTML = State.history.map(game => {
+        const hitsInGame = selected.filter(n => game.dezenasInt.includes(n)).length;
+        const isPerfect = (selected.length > 0 && hitsInGame === selected.length);
+
+        return `
+            <div class="game-card ${isPerfect ? 'perfect' : ''}">
+                <div class="game-info">
+                    <div class="game-num">#${game.numero}</div>
+                    <div class="game-date">${game.dataApuracao}</div>
+                </div>
+                <div class="game-balls">
+                    ${game.dezenasInt.map(n => `
+                        <div class="mini-ball ${selected.includes(n) ? 'hit' : ''}">
+                            ${n.toString().padStart(2, '0')}
+                        </div>
+                    `).join('')}
+                </div>
+                <div class="hit-count ${isPerfect ? 'all-in' : ''}">
+                    ${hitsInGame} / ${selected.length}
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+// --- INICIALIZAÇÃO ---
+function init() {
+    const grid = document.getElementById('ballsGrid');
+    for (let i = 1; i <= 25; i++) {
+        const b = document.createElement('div');
+        b.className = 'ball';
+        b.textContent = i.toString().padStart(2, '0');
+        b.onclick = () => {
+            State.selectedNumbers.has(i) ? State.selectedNumbers.delete(i) : State.selectedNumbers.add(i);
+            b.classList.toggle('active');
+            calculate();
+            render();
+        };
+        grid.appendChild(b);
+    }
+
+    document.getElementById('btnSync').onclick = sync;
+    document.getElementById('dataLimit').onchange = sync;
+    document.getElementById('btnClear').onclick = () => {
+        State.selectedNumbers.clear();
+        document.querySelectorAll('.ball').forEach(b => b.classList.remove('active'));
+        calculate();
+        render();
+    };
+
+    update();
+    setTimeout(sync, 500);
+}
+
+init();
+</script>
+</body>
+</html>
